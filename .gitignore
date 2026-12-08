@@ -1,0 +1,17 @@
+# saidas de build, testes e emulador (ficam so na maquina local)
+build/
+out/
+*.rel
+*.asm
+*.lst
+*.sym
+*.map
+*.ihx
+*.noi
+*.lk
+*.done
+*.log
+*.com
+*.COM
+# copias de seguranca locais (o historico do git substitui)
+*.antes_*

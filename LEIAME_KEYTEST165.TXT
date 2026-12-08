@@ -1,0 +1,39 @@
+KEYTEST165.COM - testador da placa de 16 pads (2x 74HC165 + 74HC06)   V0.1  21-nov-2026
+Mensagens do programa em ingles; este texto em portugues.
+
+COMO USAR (quando a placa chegar)
+1) Monte e teste na bancada (Guia_Montagem_Painel.docx, testes 1 a 3). So depois ligue ao MSX.
+2) Com o MSX desligado, ligue a placa na porta de joystick 1. Ligue o MSX e rode: \KEYTEST\KEYTEST165
+3) Teclas: 1 / 2 = porta; K = calibracao; C = zera contagens; ESC = sai.
+4) Tela: Bits (16 bits na ordem de leitura, 1 = apertado), Held (quantas apertadas e o maximo visto),
+   lista dos pads apertados, grade 4x4 com [pad:contagem].
+   "ALL 16 HIGH: no board/stuck?" = o dado esta sempre em 1 (sem placa, cabo solto ou pino 1 em curto com +5V).
+5) K (calibracao): aperte UM pad por vez na ordem que o programa pedir (1 a 16). Ele mostra a tabela
+   bit -> pad. Anote-a: ela vale ate sair do programa e vira a tabela do driver no MSXSAMP4.
+
+ORDEM PADRAO DOS BITS (da netlist da placa, conferida): 8,6,4,2,1,3,5,7,16,14,12,10,9,11,13,15
+(= teclas K1..K16 do conector J2; K1..K16 e a ordem de fiacao do guia).
+
+PROTOCOLO (porta 1): pino 6 = LOAD (R#15 bit 0), pino 8 = CLK (R#15 bit 4), pino 1 = DADO (R#14 bit 0).
+Varredura: LOAD baixo e alto, le o bit, 16 x (CLK alto, CLK baixo, le o bit). Apertado = 1.
+Porta 2: LOAD = R#15 bit 2, CLK = bit 5, seleciona a porta com R#15 bit 6 = 1.
+
+V0.2 (21-nov, mesma noite): o teclado agora e lido direto da matriz (PPI A9h/AAh), porque as chamadas BDOS de console
+travavam a varredura por ~0,4 s no openMSX e perderiam toques rapidos. Teclas: 1, 2, K, C, Q, ESC (posicoes da matriz:
+MSX2 Technical Handbook fig. 5.17). Ao sair o programa descarta o que o BIOS bufferizou. Tamanho: 2707 bytes.
+
+O QUE FOI MEDIDO (openMSX, 21-nov)
+- Roda; sem placa mostra "ALL 16 HIGH" (esperado); a tecla 2 troca para a porta 2; ESC volta ao DOS.
+- Sequencia de escrita no R#15 (V0.1, watchpoint): 122 varreduras completas, todas LOAD baixo/alto + 16 pulsos de CLK.
+- SIMULACAO (K165SIM.COM, compilado com -DSIM): o mesmo codigo, com um modelo de software dos 2x 74HC165 + 74HC06 no lugar
+  do PSG (modelo escrito a partir da netlist; mascara de pads escrita pelo script do openMSX). Resultados:
+  * um pad (K1): bit 4 aceso, pad 01 marcado; tres pads (K1+K8+K16): bits 0, 4 e 8, lista "08 01 16", Held 03;
+  * cinco pads: aviso "more than 4 down (sw limit 4)"; contagens de toques certas apos soltar tudo;
+  * CALIBRACAO com fiacao trocada de proposito (pad N ligado na tecla ((5N mod 16)+1)): tabela bit>pad com 16/16
+    entradas corretas (conferido por script), e a leitura depois da calibracao mostra o pad certo.
+- A ordem de bits do programa bate com a netlist do .kicad_pcb (conferida por script).
+O QUE NAO FOI MEDIDO
+- O hardware: o modelo simulado e do proprio assistente (prova a LOGICA do programa, nao a placa nem o MSX real).
+- O pino 6 como saida (LOAD) e o pino 1 lendo o dado no Expert 3; o tempo de subida de CLK/LOAD com os pull-ups de 4k7 e o cabo.
+- A lampada kana (R#15 bit 7): restaurada ao valor de quando o programa abriu.
+- As posicoes da matriz do teclado em um MSX real que nao seja de layout internacional.

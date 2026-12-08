@@ -1,0 +1,27 @@
+KEYTEST - teste e calibracao do modulo de 16 teclas (hardware) do MSXSAMP4
+Criado em 21-nov-2026. Programa: KEYTEST.COM (SDCC, MSX-DOS 2). Mensagens em ingles.
+
+ACHADO QUE BLOQUEIA O PROJETO (lido, nao medido)
+MSX2 Technical Handbook, cap. 5.1 (PDF p.275-276): PSG#14 (porta A) e SO ENTRADA: bits 0-3 = pinos 1-4, bit 4 = pino 6, bit 5 = pino 7.
+PSG#15 (porta B): bit 4 = pino 8 da porta 1, bit 5 = pino 8 da porta 2, bit 6 = escolhe a porta lida em #14, bit 7 = lampada kana; bits 0-3 "unused".
+Logo, por porta de joystick o MSX so tem UMA saida: o pino 8. A placa 165 (rev 2) usa o pino 6 como LOAD e o pino 8 como CLK: o pino 6 NAO e saida no MSX padrao.
+Nao medido no Expert 3 real nem no openMSX. Confirmar antes de encomendar a placa.
+
+Opcoes (a decidir com o usuario):
+ A) Usar as DUAS portas: pino 8 da porta 1 = LOAD, pino 8 da porta 2 = CLK, dado no pino 1 da porta 1 (dois cabos).
+ B) Uma porta so: pino 8 = relogio; LOAD gerado na placa (ex.: contador 74HC393 + mux 74HC150, com reset por pulso longo).
+ D) (sugestao do usuario, 21-nov) O modulo so MANDA o codigo da tecla: encoder 74C922 (placa antiga) com codigo de 4 bits nos pinos 1-4 e 'dado disponivel' no pino 6. O MSX so LE: nao precisa de saida. Limite: uma tecla por vez (sem acorde) - confirmar no datasheet do 74C922.
+ C) Teclas lidas direto nos pinos 1-4,6,7 (6 entradas) + matriz com o pino 8 como unico seletor: nao cobre 16 teclas.
+
+AJUSTES
+K01 - FEITO 21-nov: opcao D escolhida. Placa nova HARDWARE\_PARA_APAGAR\ALTERNATIVA_74C922 (74C922 + 74HC06, matriz 4x4, DRC 0 violacoes, nao fabricada/testada) e guia Guia_Montagem_Painel_74C922.docx. Datasheet MM74C922 lido: 2-key rollover = uma tecla por vez; codigo = 4*(linha-1)+(coluna-1); DAV alto = valida.
+K02 leitura: PSG#14 bits0-3 = pinos 1-4 (codigo INVERTIDO pelo 74HC06), bit4 = pino 6 (0 = tecla valida).
+K02 - FEITO 21-nov (V0.1, 1368 B, build\KEYTEST.COM; medido no openMSX: roda e le PSG R14 = BFh sem tecla; decodificacao de teclas NAO exercitada, sem como injetar o joystick por script). Pedido original: KEYTEST.COM: ler PSG#14 (pino de dado) e comandar PSG#15; mostrar os 16 bits e anotar a ordem real (calibracao).
+K03 - modulo "keypad" no MSXSAMP4 (SHIFT do teclado + pad = camadas), so depois do KEYTEST.
+Nada e executado ate o usuario dizer "processar".
+NOTA 21-nov: o requisito original (PCB165\SKILL.md) e >=4 teclas simultaneas; a opcao D (74C922) so da 1 tecla. K01 volta a ficar EM ABERTO ate o usuario decidir. O KEYTEST da opcao D le codigo de 4 bits; para a placa 165 seria outro driver (shift 165).
+
+DECISAO 21-nov: 4 teclas simultaneas bastam -> placa principal = 74HC165 (HARDWARE\PCB165\MSX_16Key_165_v2). K01 FECHADO. K02b - KEYTEST165: driver shift 165 (R15: b0 = LOAD/pino 6, b4 = CLK/pino 8, preservar b6 e b7; dado em R14 b0). Ordem de bits do SKILL.md. O KEYTEST atual (74C922) fica como alternativa.
+
+K02b FEITO 21-nov: KEYTEST165.COM V0.1 (2440 B, build\KEYTEST165.COM; fonte src\keytest165.c; build FERRAMENTAS\build165.ps1; leia LEIAME_KEYTEST165.TXT). Medido: 122/122 varreduras com a sequencia certa em R#15; leitura/calibracao/hardware NAO testados.
+K02b V0.2 (21-nov, 'teste do KEYTEST165'): teclado lido da matriz (BDOS travava a varredura); SIMULACAO com K165SIM.COM (-DSIM, modelo de software da placa): 1, 3 e 5 pads, aviso >4, contagens e CALIBRACAO (16/16 entradas) corretos; real build roda e sai com ESC. Fontes: src\keytest165.c (+ copias .antes_*), build165.ps1 / build165sim.ps1, testes FERRAMENTAS\t165sim.tcl. NAO testado: a placa, o pino 6 no Expert 3.
